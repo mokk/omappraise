@@ -8,7 +8,15 @@ import "lib/Appraise.js" as A
 
 // The price check panel: a layer-shell surface on the overlay layer, so it
 // draws above the game without being a window that takes focus. It takes the
-// keyboard only when clicked, and closes once the pointer has left it.
+// keyboard only when clicked.
+//
+// Until you press inside it, it closes once the pointer leaves, or after a few
+// seconds when the pointer never arrives, so the game is never left covered.
+// A press pins it, since refining the search can shrink it out from under the
+// cursor; from then on only a press outside closes it. A layer surface never
+// sees a press outside itself (and keyboard focus follows the mouse, so losing
+// it means nothing), so a pinned panel stretches its surface over the whole
+// screen, keeps the card where it was, and closes on a press beside the card.
 PanelWindow {
   id: window
 
@@ -26,14 +34,26 @@ PanelWindow {
   WlrLayershell.namespace: "omappraise"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
-  anchors { top: true; left: true }
+  // The cursor starts a little inside the card's top-left corner, kept on screen.
+  readonly property int cardLeft: Math.max(edge, Math.min(host.anchorPoint.x - host.monitorRect.x - Style.space(28), host.monitorRect.width - panelWidth - edge))
+  readonly property int cardTop: Math.max(edge, Math.min(host.anchorPoint.y - host.monitorRect.y - Style.space(28), host.monitorRect.height - card.implicitHeight - edge))
+  property int pinnedLeft: 0
+  property int pinnedTop: 0
+
+  anchors { top: true; left: true; right: pinned; bottom: pinned }
   implicitWidth: panelWidth
   implicitHeight: card.implicitHeight
-
-  // The cursor starts a little inside the top-left corner, kept on screen.
   margins {
-    left: Math.max(edge, Math.min(host.anchorPoint.x - host.monitorRect.x - Style.space(28), host.monitorRect.width - panelWidth - edge))
-    top: Math.max(edge, Math.min(host.anchorPoint.y - host.monitorRect.y - Style.space(28), host.monitorRect.height - card.implicitHeight - edge))
+    left: pinned ? 0 : cardLeft
+    top: pinned ? 0 : cardTop
+  }
+
+  function pin() {
+    if (pinned) return
+    pinnedLeft = cardLeft
+    pinnedTop = cardTop
+    pinned = true
+    closeTimer.stop()
   }
 
   readonly property color ink: Commons.Color.popups.text
@@ -88,7 +108,6 @@ PanelWindow {
     hovered = false
     everHovered = false
     pinned = false
-    wasActive = false
     helpVisible = false
     if (visible) closeTimer.restart()
   }
@@ -96,21 +115,7 @@ PanelWindow {
   property bool hovered: false
   property bool everHovered: false
   property bool helpVisible: false
-
-  // Until you press inside the panel it closes once the pointer leaves, or
-  // after a few seconds when it never arrives, so the game is never left
-  // covered. A press pins it: refining the search can shrink the panel out
-  // from under the cursor, so from then on only a press outside closes it.
-  // A layer surface never sees that press, but it does lose the keyboard
-  // focus the press inside gave it, so losing focus is the press outside.
   property bool pinned: false
-  property bool wasActive: false
-  readonly property bool windowActive: card.Window.active
-
-  onWindowActiveChanged: {
-    if (windowActive) wasActive = true
-    else if (pinned && wasActive) host.dismiss()
-  }
 
   Timer {
     id: closeTimer
@@ -118,16 +123,18 @@ PanelWindow {
     onTriggered: if (!window.hovered && !window.pinned) window.host.dismiss()
   }
 
-  // If the compositor never hands the pinned panel the keyboard, there is no
-  // press-outside signal; fall back to closing when the pointer leaves.
-  Timer {
-    id: focusFallback
-    interval: 400
-    onTriggered: if (!window.wasActive) window.pinned = false
+  // Pinned, the surface covers the screen and a press beside the card closes it.
+  MouseArea {
+    anchors.fill: parent
+    enabled: window.pinned
+    acceptedButtons: Qt.AllButtons
+    onPressed: window.host.dismiss()
   }
 
   Rectangle {
     id: card
+    x: window.pinned ? window.pinnedLeft : 0
+    y: window.pinned ? window.pinnedTop : 0
     width: window.panelWidth
     implicitHeight: content.implicitHeight + Style.spacing.panelPadding * 2
     color: Commons.Color.popups.background
@@ -144,6 +151,10 @@ PanelWindow {
 
     LayoutMirroring.enabled: Commons.I18n.rightToLeft
     LayoutMirroring.childrenInherit: true
+
+    // A press on the card's own background stays on the card, rather than
+    // falling through to the pinned catcher behind it and closing the panel.
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
     HoverHandler {
       onHoveredChanged: {
@@ -165,14 +176,12 @@ PanelWindow {
       else return
       event.accepted = true
     }
-    // Sees every press inside the panel, also those a row or button takes.
+    // Sees every press inside the card, also those a row or button takes.
     PointHandler {
       onActiveChanged: {
         if (!active) return
-        window.pinned = true
-        closeTimer.stop()
+        window.pin()
         card.forceActiveFocus()
-        focusFallback.restart()
       }
     }
 

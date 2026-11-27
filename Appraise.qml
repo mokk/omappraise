@@ -429,9 +429,11 @@ Item {
     })
   }
 
+  // Opens the trade site on the panel's current stats, ticked and unticked
+  // alike, rather than on the last search, which may predate a change.
   function openTrade() {
-    if (root.queryId === "") return
-    Quickshell.execDetached(["xdg-open", "https://www.pathofexile.com/trade/search/" + encodeURIComponent(root.league) + "/" + root.queryId])
+    if (!root.item || root.league === "") return
+    Quickshell.execDetached(["xdg-open", A.tradeUrl(root.league, A.buildQuery(root.item, root.filters))])
   }
 
   // ---- Placement ---------------------------------------------------------------

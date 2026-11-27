@@ -125,9 +125,27 @@ const tests = {
         const query = A.buildQuery(ring, A.filtersFor(ring, ids)).query
         assert.equal(query.filters.type_filters.filters.category.option, "accessory.ring")
         assert.ok(!("type" in query))
+        // All matched stats are listed; only the ticked ones are active.
         const stats = query.stats[0].filters
-        assert.equal(stats.length, 3)
-        assert.deepEqual(stats[0], { id: "pseudo.pseudo_total_life", value: { min: 57.6 } })
+        assert.equal(stats.length, 8)
+        assert.equal(stats.filter(s => !s.disabled).length, 3)
+        assert.deepEqual(stats[0], { id: "pseudo.pseudo_total_life", disabled: false, value: { min: 57.6 } })
+        assert.ok(stats.some(s => s.id === "explicit.str" && s.disabled))
+    },
+
+    "links the trade site to the panel's stats"() {
+        const ring = A.parseItem(item("rare-ring.txt"))
+        const filters = A.filtersFor(ring, ids)
+        const before = A.tradeUrl("Hardcore Covens", A.buildQuery(ring, filters))
+        assert.ok(before.startsWith("https://www.pathofexile.com/trade/search/Hardcore%20Covens?q="))
+        const parsed = JSON.parse(decodeURIComponent(before.split("?q=")[1]))
+        assert.deepEqual(parsed, A.buildQuery(ring, filters))
+
+        // Ticking a stat in the panel ticks it in the link.
+        const strength = filters.findIndex(f => f.id === "explicit.str")
+        filters[strength] = Object.assign({}, filters[strength], { enabled: true })
+        const after = JSON.parse(decodeURIComponent(A.tradeUrl("Covens", A.buildQuery(ring, filters)).split("?q=")[1]))
+        assert.equal(after.query.stats[0].filters.find(s => s.id === "explicit.str").disabled, false)
     },
 
     "builds unique and gem searches"() {

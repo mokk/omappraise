@@ -431,7 +431,7 @@ PanelWindow {
         }
         FooterButton {
           label: window.strings.t("action.trade")
-          enabled: window.host.queryId !== ""
+          enabled: window.host.item !== null && window.host.league !== ""
           onActivated: window.host.openTrade()
         }
       }

@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Signs omappraise's trade searches in to your Path of Exile account, which
+# earns the account's higher rate limits.
+#
+#   omappraise-login            paste your POESESSID (hidden), or pipe it in
+#   omappraise-login --logout   forget it
+#
+# The trade site has no sign-in for tools, so this is the website's session
+# cookie. It grants the same access to your account as being logged in, so it
+# is checked against your profile, kept in the desktop keyring (Secret
+# Service) and handed to curl on stdin, never on a command line.
+set -uo pipefail
+
+PLUGIN_ID="io.github.mokk.omappraise"
+ATTRIBUTES=(service omappraise key poesessid)
+
+reload_plugin() {
+  omarchy-shell shell call "$PLUGIN_ID" reloadSession "" >/dev/null 2>&1 || true
+}
+
+command -v secret-tool >/dev/null || { echo "secret-tool is missing. Install it with: omarchy pkg add libsecret" >&2; exit 1; }
+
+if [[ ${1:-} == "--logout" ]]; then
+  secret-tool clear "${ATTRIBUTES[@]}" 2>/dev/null || true
+  reload_plugin
+  echo "Signed out. Trade searches use the signed-out rate limits again."
+  exit 0
+fi
+
+if [[ -t 0 ]]; then
+  read -rsp "Paste your POESESSID cookie from pathofexile.com (input is hidden): " session
+  echo
+else
+  read -r session
+fi
+session=${session//[[:space:]]/}
+
+if [[ ! $session =~ ^[0-9a-fA-F]{32}$ ]]; then
+  echo "A POESESSID is 32 hex characters. On pathofexile.com, open the browser's developer" >&2
+  echo "tools (F12), then Storage > Cookies, and copy POESESSID's value." >&2
+  exit 1
+fi
+
+# Check it before storing it, so a stale cookie is caught now.
+account=$(printf 'header = "Cookie: POESESSID=%s"\n' "$session" \
+  | curl -sS --max-time 15 -A "omappraise (Omarchy plugin)" -K - https://www.pathofexile.com/api/profile 2>/dev/null \
+  | sed -n 's/.*"name":"\([^"]*\)".*/\1/p')
+if [[ -z $account ]]; then
+  echo "pathofexile.com didn't accept that session. Log in on the website and copy POESESSID" >&2
+  echo "again (logging out there ends the session)." >&2
+  exit 1
+fi
+
+printf '%s' "$session" | secret-tool store --label="omappraise: Path of Exile session" "${ATTRIBUTES[@]}" \
+  || { echo "The keyring didn't store it." >&2; exit 1; }
+reload_plugin
+echo "Signed in as $account. Trade searches now use your account's rate limits."

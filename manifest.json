@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.mokk.omappraise",
+  "name": "omappraise",
+  "version": "1.0.0",
+  "author": "mokk",
+  "license": "MIT",
+  "description": "Path of Exile price checks on Ctrl+D: poe.ninja prices and the cheapest comparable trade listings in a panel under the cursor, built for Hyprland.",
+  "kinds": ["overlay"],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Appraise.qml"
+  }
+}

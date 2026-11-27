@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Copies the item under the cursor out of Path of Exile and prints its text.
+# Exits 1 when the game copied nothing (no item hovered).
+#
+# Ctrl+C goes to the game through Hyprland as one chord, the way Omarchy's
+# clipboard shortcuts send keys. A virtual keyboard like wtype keeps its own
+# modifier state, so the game got a bare "c", which opens the character screen
+# and closes the inventory. The clipboard is cleared first, so an unchanged
+# clipboard can't pass for a fresh copy, and whatever was on it goes back.
+set -uo pipefail
+
+previous=$(wl-paste --no-newline --type text/plain 2>/dev/null) || previous=""
+wl-copy --clear
+
+hyprctl dispatch 'hl.dsp.send_key_state({ mods = "CTRL", key = "c", state = "down" })' >/dev/null
+sleep 0.05
+hyprctl dispatch 'hl.dsp.send_key_state({ mods = "CTRL", key = "c", state = "up" })' >/dev/null
+
+item=""
+for _ in $(seq 1 38); do
+  text=$(wl-paste --no-newline --type text/plain 2>/dev/null) || text=""
+  if [[ $text == "Item Class:"* ]]; then
+    item=$text
+    break
+  fi
+  sleep 0.04
+done
+
+if [[ -n $previous && $previous != "Item Class:"* ]]; then
+  printf '%s' "$previous" | wl-copy
+fi
+
+[[ -n $item ]] || exit 1
+printf '%s' "$item"

@@ -1,0 +1,21 @@
+Item Class: Skill Gems
+Rarity: Gem
+Vaal Grace
+--------
+Aura, Vaal, Spell, AoE, Duration
+Level: 20 (Max)
+Cost & Reservation Multiplier: 100%
+Reservation: 50% Mana
+Cooldown Time: 1.20 sec
+Cast Time: 0.60 sec
+Quality: +20% (augmented)
+--------
+Requirements:
+Level: 70
+Dex: 155
+--------
+Casts an aura that grants evasion to you and your allies.
+--------
++1% chance to Suppress Spell Damage
+--------
+Corrupted

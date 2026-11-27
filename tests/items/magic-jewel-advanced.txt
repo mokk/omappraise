@@ -1,0 +1,12 @@
+Item Class: Jewels
+Rarity: Magic
+Prolonging Crimson Jewel of Acrimony
+--------
+Item Level: 55
+--------
+{ Prefix Modifier "Prolonging" (Tier: 1) }
+6(6-10)% increased Flask Effect Duration
+{ Suffix Modifier "of Acrimony" (Tier: 1) — Damage }
++6(4-6)% to Damage over Time Multiplier
+--------
+Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.

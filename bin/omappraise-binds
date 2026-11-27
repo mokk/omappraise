@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Writes or removes omappraise's Ctrl+D bind in the Hyprland config.
+#
+#   omappraise-binds sync     add or refresh the bind (the plugin runs this on load)
+#   omappraise-binds remove   take it out again
+#
+# The bind is one marked block at the end of ~/.config/hypr/hyprland.lua, so it
+# loads after everything else and wins Ctrl+D. In Path of Exile it opens the
+# price check and keeps the key from the game, where it closes the inventory.
+# Every other window still gets Ctrl+D. The block checks that the plugin is
+# still installed, so removing the plugin first leaves it harmless.
+set -uo pipefail
+umask 077
+
+PLUGIN_ID="io.github.mokk.omappraise"
+PLUGIN_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+HYPR_DIR="$HOME/.config/hypr"
+LUA_FILE="$HYPR_DIR/hyprland.lua"
+BEGIN="-- >>> omappraise >>>"
+END="-- <<< omappraise <<<"
+
+# A path as a Lua string; refuse control characters rather than escape them.
+lua_string() {
+  local s=$1
+  [[ $s == *[$'\001'-$'\037']* ]] && return 1
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  printf '"%s"' "$s"
+}
+
+block() {
+  local manifest
+  manifest=$(lua_string "$PLUGIN_DIR/manifest.json") || return 1
+  cat <<LUA
+$BEGIN
+-- Path of Exile price check on Ctrl+D, managed by the omappraise plugin.
+-- Remove with: $PLUGIN_DIR/bin/omappraise-binds remove
+do
+  local omappraise_manifest = io.open($manifest, "r")
+  if omappraise_manifest then
+    omappraise_manifest:close()
+    hl.unbind("CTRL + D")
+    o.bind("CTRL + D", "Price check item (omappraise)", function()
+      local window = hl.get_active_window()
+      if window and (window.class == "steam_app_238960" or window.title == "Path of Exile") then
+        hl.exec_cmd("omarchy-shell shell summon $PLUGIN_ID check")
+        return
+      end
+      hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL", key = "d", state = "down" }))
+      hl.timer(function()
+        hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL", key = "d", state = "up" }))
+      end, { timeout = 50, type = "oneshot" })
+    end)
+  end
+end
+$END
+LUA
+}
+
+without_block() {
+  awk -v b="$BEGIN" -v e="$END" '
+    $0 == b { skip = 1; next }
+    skip && $0 == e { skip = 0; next }
+    !skip { print }
+  ' "$LUA_FILE" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+}
+
+case "${1:-}" in
+  sync)
+    [[ -f $LUA_FILE ]] || { echo "omappraise: no $LUA_FILE; bind Ctrl+D yourself (see the README)" >&2; exit 1; }
+    new=$(without_block; echo; block) || exit 1
+    if [[ "$(cat "$LUA_FILE")" != "$new" ]]; then
+      [[ -e $LUA_FILE.bak-omappraise ]] || cp -p "$LUA_FILE" "$LUA_FILE.bak-omappraise"
+      # cat > keeps a symlinked dotfile a symlink.
+      printf '%s\n' "$new" > "$LUA_FILE"
+      hyprctl reload >/dev/null 2>&1 || true
+      echo "omappraise: Ctrl+D bound"
+    fi
+    ;;
+  remove)
+    [[ -f $LUA_FILE ]] || exit 0
+    if grep -qxF -e "$BEGIN" "$LUA_FILE"; then
+      new=$(without_block)
+      printf '%s\n' "$new" > "$LUA_FILE"
+      hyprctl reload >/dev/null 2>&1 || true
+      echo "omappraise: Ctrl+D unbound"
+    fi
+    ;;
+  *)
+    echo "Usage: omappraise-binds sync|remove" >&2
+    exit 1
+    ;;
+esac

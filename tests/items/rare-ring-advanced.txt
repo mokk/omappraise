@@ -1,0 +1,28 @@
+Item Class: Rings
+Rarity: Rare
+Dusk Loop
+Ruby Ring
+--------
+Requirements:
+Level: 45
+--------
+Item Level: 80
+--------
+{ Implicit Modifier — Elemental, Fire, Resistance }
++29(20-30)% to Fire Resistance (implicit)
+--------
+{ Prefix Modifier "Sanguine" (Tier: 4) — Life }
++52(50-59) to maximum Life
+{ Suffix Modifier "of the Tempest" (Tier: 3) — Elemental, Lightning, Resistance }
++38(36-41)% to Lightning Resistance
+{ Suffix Modifier "of the Ice" (Tier: 4) — Elemental, Cold, Resistance }
++31(30-35)% to Cold Resistance
+{ Suffix Modifier "of the Wrestler" (Tier: 6) — Attribute }
++24(23-27) to Strength
+{ Master Crafted Suffix Modifier "of Craft" (Rank: 1) — Mana }
+12(10-14)% increased Mana Regeneration Rate (crafted)
+{ Suffix Modifier "of Poison" — Chaos, Resistance }
+-12(-15--10)% to Chaos Resistance
+(Chaos Resistance reduces Chaos Damage taken)
+--------
+Corrupted

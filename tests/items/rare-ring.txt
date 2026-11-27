@@ -1,0 +1,19 @@
+Item Class: Rings
+Rarity: Rare
+Dusk Loop
+Ruby Ring
+--------
+Requirements:
+Level: 45
+--------
+Item Level: 80
+--------
++29% to Fire Resistance (implicit)
+--------
++52 to maximum Life
++38% to Lightning Resistance
++31% to Cold Resistance
++24 to Strength
+12% increased Mana Regeneration Rate
+--------
+Corrupted

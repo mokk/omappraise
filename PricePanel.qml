@@ -15,8 +15,11 @@ import "lib/Appraise.js" as A
 // A press pins it, since refining the search can shrink it out from under the
 // cursor; from then on only a press outside closes it. A layer surface never
 // sees a press outside itself (and keyboard focus follows the mouse, so losing
-// it means nothing), so a pinned panel stretches its surface over the whole
-// screen, keeps the card where it was, and closes on a press beside the card.
+// it means nothing), so the surface always covers the screen and its input
+// mask decides what it catches: just the card at first, so the game gets every
+// other click and hover, and the whole screen once pinned, so a press beside
+// the card closes it. Changing the mask, unlike the surface's size, doesn't
+// remap it, so pinning doesn't flicker.
 PanelWindow {
   id: window
 
@@ -33,20 +36,17 @@ PanelWindow {
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.namespace: "omappraise"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+  anchors { top: true; left: true; right: true; bottom: true }
+  mask: pinned ? null : cardRegion
 
-  // The cursor starts a little inside the card's top-left corner, kept on screen.
+  Region { id: cardRegion; item: card }
+
+  // The cursor starts a little inside the card's top-left corner, kept on
+  // screen. Pinned, the card stays put while it shrinks.
   readonly property int cardLeft: Math.max(edge, Math.min(host.anchorPoint.x - host.monitorRect.x - Style.space(28), host.monitorRect.width - panelWidth - edge))
   readonly property int cardTop: Math.max(edge, Math.min(host.anchorPoint.y - host.monitorRect.y - Style.space(28), host.monitorRect.height - card.implicitHeight - edge))
   property int pinnedLeft: 0
   property int pinnedTop: 0
-
-  anchors { top: true; left: true; right: pinned; bottom: pinned }
-  implicitWidth: panelWidth
-  implicitHeight: card.implicitHeight
-  margins {
-    left: pinned ? 0 : cardLeft
-    top: pinned ? 0 : cardTop
-  }
 
   function pin() {
     if (pinned) return
@@ -133,8 +133,8 @@ PanelWindow {
 
   Rectangle {
     id: card
-    x: window.pinned ? window.pinnedLeft : 0
-    y: window.pinned ? window.pinnedTop : 0
+    x: window.pinned ? window.pinnedLeft : window.cardLeft
+    y: window.pinned ? window.pinnedTop : window.cardTop
     width: window.panelWidth
     implicitHeight: content.implicitHeight + Style.spacing.panelPadding * 2
     color: Commons.Color.popups.background

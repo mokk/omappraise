@@ -87,6 +87,8 @@ PanelWindow {
   onVisibleChanged: {
     hovered = false
     everHovered = false
+    pinned = false
+    wasActive = false
     helpVisible = false
     if (visible) closeTimer.restart()
   }
@@ -95,12 +97,33 @@ PanelWindow {
   property bool everHovered: false
   property bool helpVisible: false
 
-  // Closes shortly after the pointer leaves, or after a few seconds when it
-  // never arrives, so the game is never left covered.
+  // Until you press inside the panel it closes once the pointer leaves, or
+  // after a few seconds when it never arrives, so the game is never left
+  // covered. A press pins it: refining the search can shrink the panel out
+  // from under the cursor, so from then on only a press outside closes it.
+  // A layer surface never sees that press, but it does lose the keyboard
+  // focus the press inside gave it, so losing focus is the press outside.
+  property bool pinned: false
+  property bool wasActive: false
+  readonly property bool windowActive: card.Window.active
+
+  onWindowActiveChanged: {
+    if (windowActive) wasActive = true
+    else if (pinned && wasActive) host.dismiss()
+  }
+
   Timer {
     id: closeTimer
     interval: window.everHovered ? 450 : 5000
-    onTriggered: if (!window.hovered) window.host.dismiss()
+    onTriggered: if (!window.hovered && !window.pinned) window.host.dismiss()
+  }
+
+  // If the compositor never hands the pinned panel the keyboard, there is no
+  // press-outside signal; fall back to closing when the pointer leaves.
+  Timer {
+    id: focusFallback
+    interval: 400
+    onTriggered: if (!window.wasActive) window.pinned = false
   }
 
   Rectangle {
@@ -128,7 +151,7 @@ PanelWindow {
         if (hovered) {
           window.everHovered = true
           closeTimer.stop()
-        } else {
+        } else if (!window.pinned) {
           closeTimer.restart()
         }
       }
@@ -142,7 +165,16 @@ PanelWindow {
       else return
       event.accepted = true
     }
-    TapHandler { onTapped: card.forceActiveFocus() }
+    // Sees every press inside the panel, also those a row or button takes.
+    PointHandler {
+      onActiveChanged: {
+        if (!active) return
+        window.pinned = true
+        closeTimer.stop()
+        card.forceActiveFocus()
+        focusFallback.restart()
+      }
+    }
 
     ColumnLayout {
       id: content

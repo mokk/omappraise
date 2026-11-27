@@ -18,7 +18,7 @@ reload_plugin() {
   omarchy-shell shell call "$PLUGIN_ID" reloadSession "" >/dev/null 2>&1 || true
 }
 
-command -v secret-tool >/dev/null || { echo "secret-tool is missing. Install it with: omarchy pkg add libsecret" >&2; exit 1; }
+command -v secret-tool >/dev/null || { echo "secret-tool is missing; it comes with the libsecret package." >&2; exit 1; }
 
 if [[ ${1:-} == "--logout" ]]; then
   secret-tool clear "${ATTRIBUTES[@]}" 2>/dev/null || true

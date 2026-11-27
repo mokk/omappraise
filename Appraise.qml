@@ -36,6 +36,7 @@ Item {
 
   // What prices it.
   property string league: ""
+  property string tradeStatus: "available"   // From config.json; see A.buildQuery.
   property var statIds: null
   property var ninja: ({})
   property real divine: 0
@@ -165,7 +166,11 @@ Item {
   function loadLeague() {
     run(["sh", "-c", 'cat "$1" 2>/dev/null', "sh", Quickshell.env("HOME") + "/.config/omappraise/config.json"], "", function(config) {
       var chosen = ""
-      try { chosen = String(JSON.parse(config).league || "") } catch (e) {}
+      try {
+        var settings = JSON.parse(config)
+        chosen = String(settings.league || "")
+        root.tradeStatus = A.statusOrDefault(String(settings.status || ""))
+      } catch (e) {}
       if (chosen !== "") {
         root.league = chosen
         loadNinja()
@@ -370,7 +375,7 @@ Item {
     root.queryId = ""
     root.message = ""
     root.status = "searching"
-    var body = JSON.stringify(A.buildQuery(root.item, root.filters))
+    var body = JSON.stringify(A.buildQuery(root.item, root.filters, root.tradeStatus))
     http("POST", root.tradeApi + "search/" + encodeURIComponent(root.league), body, function(response) {
       noteRateLimits(response)
       var result = null
@@ -433,7 +438,7 @@ Item {
   // alike, rather than on the last search, which may predate a change.
   function openTrade() {
     if (!root.item || root.league === "") return
-    Quickshell.execDetached(["xdg-open", A.tradeUrl(root.league, A.buildQuery(root.item, root.filters))])
+    Quickshell.execDetached(["xdg-open", A.tradeUrl(root.league, A.buildQuery(root.item, root.filters, root.tradeStatus))])
   }
 
   // ---- Placement ---------------------------------------------------------------

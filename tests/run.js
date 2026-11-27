@@ -133,6 +133,13 @@ const tests = {
         assert.ok(stats.some(s => s.id === "explicit.str" && s.disabled))
     },
 
+    "takes instant buyouts and in-person trades unless told otherwise"() {
+        const ring = A.parseItem(item("rare-ring.txt"))
+        assert.equal(A.buildQuery(ring, []).query.status.option, "available")
+        assert.equal(A.buildQuery(ring, [], "securable").query.status.option, "securable")
+        assert.equal(A.buildQuery(ring, [], "nonsense").query.status.option, "available")
+    },
+
     "links the trade site to the panel's stats"() {
         const ring = A.parseItem(item("rare-ring.txt"))
         const filters = A.filtersFor(ring, ids)

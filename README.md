@@ -114,14 +114,19 @@ To bind another key, remove the block and call the overlay yourself:
 omarchy-shell shell summon io.github.mokk.omappraise check
 ```
 
-## League
+## League and sellers
 
-omappraise uses the trade site's current PC league. To pick another one, put
-it in `~/.config/omappraise/config.json`:
+omappraise uses the trade site's current PC league, and counts listings you
+can buy instantly as well as those from sellers online to trade in person.
+To change either, put it in `~/.config/omappraise/config.json`:
 
 ```json
-{ "league": "Hardcore Covens" }
+{ "league": "Hardcore Covens", "status": "securable" }
 ```
+
+`status` is one of the trade site's options: `available` (instant buyout and
+in person, the default), `securable` (instant buyout), `online` (in person),
+`onlineleague` (in person, online in the league) or `any`.
 
 ## Network
 

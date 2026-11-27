@@ -11,11 +11,13 @@ site.
 
 ```bash
 omarchy plugin add https://github.com/mokk/omappraise --enable
+~/.config/omarchy/plugins/io.github.mokk.omappraise/bin/omappraise-binds sync
 ```
 
-That's all. The plugin binds Ctrl+D itself (see [the keybind](#the-keybind))
-and needs nothing compiled. It uses `curl`, `wl-clipboard` and `secret-tool`,
-which Omarchy ships.
+The second command binds Ctrl+D in your Hyprland config (see [the
+keybind](#the-keybind)); the plugin never changes your config on its own.
+Nothing is compiled. It uses `curl`, `wl-clipboard` and `secret-tool`, which
+Omarchy ships.
 
 ## Why another price checker
 
@@ -89,8 +91,9 @@ panel says so.
 
 ## The keybind
 
-When it loads, the plugin adds one marked block to the end of
-`~/.config/hypr/hyprland.lua`:
+`omappraise-binds sync` adds one marked block to the end of
+`~/.config/hypr/hyprland.lua`, and `omappraise-binds remove` takes it out
+again:
 
 ```lua
 -- >>> omappraise >>>

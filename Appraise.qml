@@ -94,8 +94,9 @@ Item {
     return "ok"
   }
 
+  // The Ctrl+D bind is never written from here: changing the user's Hyprland
+  // config takes their say-so, by running bin/omappraise-binds themselves.
   Component.onCompleted: {
-    run([root.pluginDir + "/bin/omappraise-binds", "sync"], "", function() {})
     reloadSession()
     loadLeague()
     loadStats()

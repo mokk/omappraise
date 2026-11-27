@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Writes or removes omappraise's Ctrl+D bind in the Hyprland config.
 #
-#   omappraise-binds sync     add or refresh the bind (the plugin runs this on load)
+#   omappraise-binds sync     add or refresh the bind (you run this once, after installing)
 #   omappraise-binds remove   take it out again
 #
 # The bind is one marked block at the end of ~/.config/hypr/hyprland.lua, so it
